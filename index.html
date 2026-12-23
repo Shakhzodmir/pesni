@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Любимые песни</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#d8e6e0">
+<meta name="apple-mobile-web-app-title" content="Песни">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.6v14.8c0 .9 1 1.5 1.8 1l11.6-7.4c.7-.5.7-1.5 0-2L8.8 3.6c-.8-.5-1.8.1-1.8 1z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 5.6v12.8c0 .9 1 1.4 1.7.9l9.3-6.4v5.6c0 .8.7 1.5 1.5 1.5h1c.8 0 1.5-.7 1.5-1.5v-13c0-.8-.7-1.5-1.5-1.5h-1c-.8 0-1.5.7-1.5 1.5v5.6L5.7 4.7C5 4.2 4 4.7 4 5.6z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path class="line" d="M3 7h3.2c1.6 0 3 .8 3.900 2.100l3.800 5.800c.9 1.300 2.300 2.100 3.900 2.100H21M3 17h3.200c1.600 0 3-.8 3.900-2.100M13.900 9.100C14.800 7.800 16.200 7 17.800 7H21M18.500 4.200 21.300 7l-2.800 2.800M18.500 14.200l2.800 2.800-2.800 2.800"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path class="line" d="M4 12v-1.500C4 8 6 6 8.500 6H20M17 3l3 3-3 3M20 12v1.500c0 2.500-2 4.500-4.500 4.500H4M7 21l-3-3 3-3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path class="line" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path class="line" d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="19" r="1.900"/></symbol>
+</svg>
+
+<main id="library">
+  <header class="top">
+    <div>
+      <h1>Любимые песни</h1>
+      <p id="summary"></p>
+    </div>
+    <button class="add" id="add" type="button"><svg><use href="#i-plus"/></svg>Добавить</button>
+  </header>
+
+  <input id="search" type="search" placeholder="Найти песню" aria-label="Найти песню" autocomplete="off" hidden>
+  <ul id="list"></ul>
+  <p id="nothing" hidden>Такой песни нет. Попробуйте другое слово.</p>
+
+  <section id="empty" hidden>
+    <div id="bud" aria-hidden="true"></div>
+    <h2>Здесь вырастут ваши песни</h2>
+    <p>Выберите музыку, сохранённую в телефоне. Из каждой песни получится свой цветок.</p>
+    <button class="primary" id="add-first" type="button">Добавить песни</button>
+  </section>
+
+  <aside id="install" hidden>
+    <p id="install-text"></p>
+    <button id="install-btn" type="button" hidden>Установить</button>
+  </aside>
+</main>
+
+<div id="mini" hidden>
+  <button id="mini-open" type="button" aria-label="Открыть плеер">
+    <span class="thumb" id="mini-flower"></span>
+    <span class="names"><b id="mini-title"></b><span id="mini-artist"></span></span>
+  </button>
+  <button class="icon" id="mini-play" type="button" aria-label="Слушать"><svg><use href="#i-play"/></svg></button>
+  <button class="icon" id="mini-next" type="button" aria-label="Следующая песня"><svg><use href="#i-next"/></svg></button>
+</div>
+
+<section id="now" aria-label="Сейчас играет" inert>
+  <header>
+    <button class="icon" id="close" type="button" aria-label="Свернуть плеер"><svg><use href="#i-down"/></svg></button>
+    <button class="icon" id="now-more" type="button" aria-label="Изменить песню"><svg><use href="#i-more"/></svg></button>
+  </header>
+  <div class="stage">
+    <div id="flower" role="slider" tabindex="0" aria-label="Перемотка" aria-valuemin="0"></div>
+    <button id="play" type="button" aria-label="Слушать"><svg><use href="#i-play"/></svg></button>
+  </div>
+  <div class="panel">
+    <div class="times"><span id="t-now">0:00</span><span id="t-all">0:00</span></div>
+    <h2 id="now-title"></h2>
+    <p id="now-artist"></p>
+    <div class="controls">
+      <button class="icon mode" id="shuffle" type="button" aria-label="Вперемешку" aria-pressed="false"><svg><use href="#i-shuffle"/></svg></button>
+      <button class="icon big prev" id="prev" type="button" aria-label="Предыдущая песня"><svg><use href="#i-next"/></svg></button>
+      <button class="icon big" id="next" type="button" aria-label="Следующая песня"><svg><use href="#i-next"/></svg></button>
+      <button class="icon mode" id="repeat" type="button"><svg><use href="#i-repeat"/></svg><i>1</i></button>
+    </div>
+  </div>
+</section>
+
+<dialog id="edit" aria-label="Изменить песню">
+  <form method="dialog">
+    <label>Название<input id="edit-title" autocomplete="off" required></label>
+    <label>Исполнитель<input id="edit-artist" autocomplete="off"></label>
+    <button class="primary" value="save">Сохранить</button>
+    <button class="danger" id="delete" type="button">Удалить песню</button>
+    <button class="quiet" value="cancel" formnovalidate>Закрыть</button>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+<input id="picker" type="file" multiple hidden accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac">
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>
