@@ -20,6 +20,21 @@ npm run build   # проверить типы и собрать в dist
 После `git push` в ветку `main` сайт обновляется сам (`.github/workflows/deploy.yml`).
 Установленный плеер показывает новую версию со второго открытия.
 
+## Приложения
+
+Внутри та же страница, но файлы хранит и музыку играет сам телефон, поэтому работают фон, экран блокировки и виджет.
+Готовые файлы лежат в [Releases](https://github.com/Shakhzodmir/pesni/releases).
+
+| Папка | Что в ней |
+| --- | --- |
+| `src/native.ts`, `src/*.app.ts` | связь страницы с телефоном; на сайте не работает |
+| `app/android` | Android 8 и новее: проигрыватель (`Engine.kt`), виджет (`Widget.kt`), экран (`MainActivity.kt`) |
+| `app/ios` | iPhone с iOS 17 и новее: проигрыватель (`App/Engine.swift`), виджет (`Widget/Widget.swift`), экран (`App/Screen.swift`) |
+| `app/test` | проверка на эмуляторе Android |
+
+Собирает и проверяет их GitHub после `git push` в ветку `apps`. У себя: `npm run app`, затем Android Studio (`app/android`)
+или на Mac `xcodegen` в `app/ios` и Xcode. APK подписан ключом из секретов репозитория: без него новая версия не встанет поверх старой.
+
 ## Где что лежит
 
 | Файл | Что делает |
