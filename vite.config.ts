@@ -34,7 +34,7 @@ function inside():Plugin {
   return {
     name:"madina-inside",enforce:"pre",
     transform(code,id){
-      if(id.endsWith(".css"))return code.replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,"var(--inset-$1,env(safe-area-inset-$1))");
+      if(id.endsWith(".css"))return code.replace(/env\(safe-area-inset-(\w+)(,[^()]*)?\)/g,"var(--inset-$1,env(safe-area-inset-$1$2))");
     },
     transformIndexHtml:html=>html.replace(/<link rel="manifest"[^>]*>\s*/,"")
   };

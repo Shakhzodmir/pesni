@@ -122,6 +122,8 @@ export default function Player(){
   function startAudio(){
     const el=audio.current!;
     touched.current=true;
+    // Список ещё открывается: заиграет, как только будет готов
+    if(isApp&&!ready.current){playAsked.current=true;return}
     if(el.error)el.load();
     el.play().catch(e=>{
       if(e.name!=="AbortError") toast(e.name==="NotAllowedError"?"Нажмите «Играть», чтобы продолжить":"Не удалось воспроизвести трек");

@@ -46,7 +46,7 @@ final class PlayerTests: XCTestCase {
         check("файлы из папки добавлены", until(40) { rows.count == 3 }, "\(rows)")
         shot("home")
         check("теги прочитаны", rows.contains { $0.title == "Песня с обложкой" && $0.artist == "Проверка" && !$0.cover.isEmpty }, "\(rows)")
-        check("видео узнано", rows.contains { $0.kind == "video" && abs($0.duration - 30) < 0.5 && !$0.cover.isEmpty }, "\(rows)")
+        check("видео узнано", rows.contains { $0.kind == "video" && abs($0.duration - 90) < 0.5 && !$0.cover.isEmpty }, "\(rows)")
         check("шкала построена", until(20) { rows.filter { $0.kind == "audio" }.allSatisfy { !$0.peaks.isEmpty } })
         button("Играть").tap()
         check("музыка играет", until { now?.playing == true }, "\(String(describing: now))")

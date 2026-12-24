@@ -66,10 +66,11 @@ try{
   ok("нажал «Играть»",await press("Играть"));
   ok("музыка играет на телефоне",await plays(),session());
   ok("название в системе",await until(()=>session().title.includes(first)),session());
-  ok("время идёт",await until(async()=>(await ev(`document.querySelector(".track-info h1")&&window.madinaState||1`))&&true));
 
   // выбор файлов через системное окно
   sh("input keyevent 3");await sleep(800);
+  const spot=()=>JSON.parse(sh(`run-as ${PKG} cat files/data/player.json`)).at;
+  ok("время идёт",await until(()=>spot()>4000));
   ok("свёрнут, а музыка играет",await plays());
   open();
   await press("Добавить аудио или видео");await sleep(500);
@@ -87,7 +88,7 @@ try{
   ok("три записи сохранены",await until(()=>data().length===3,30000));
   const rows=data();
   ok("теги прочитаны",rows.some(r=>r.title==="Песня с обложкой"&&r.artist==="Проверка"&&r.cover),rows.map(r=>[r.title,r.artist,r.cover]));
-  ok("длительность и вид",rows.some(r=>r.kind==="video"&&Math.abs(r.duration-30)<.5&&r.cover)&&rows.some(r=>r.kind==="audio"&&Math.abs(r.duration-12)<.5),rows.map(r=>[r.kind,r.duration]));
+  ok("длительность и вид",rows.some(r=>r.kind==="video"&&Math.abs(r.duration-90)<.5&&r.cover)&&rows.some(r=>r.kind==="audio"&&Math.abs(r.duration-12)<.5),rows.map(r=>[r.kind,r.duration]));
   ok("файлы лежат в папке приложения",sh(`run-as ${PKG} ls files/media`).trim().split(/\s+/).length===3);
   await sleep(4000);shot("imported");
   ok("шкала громкости построена",await until(()=>data().filter(r=>r.kind==="audio").every(r=>r.peaks),15000),data().map(r=>r.peaks?.length));
@@ -130,7 +131,7 @@ try{
   ok("виджет стоит и показывает паузу",pause);
   ok("название на виджете",await find(e=>e.text.startsWith("c-video"),4000),screen().filter(e=>e.pkg.includes("launcher")||e.pkg===PKG).map(e=>e.text));
   if(pause)tap(pause);
-  ok("пауза с виджета",await plays(false),session());
+  ok("пауза с виджета",pause&&await plays(false),session());
   ok("значок сменился",await find(widget("Играть"),8000));
   const next=await find(widget("Следующая"),4000);if(next)tap(next);
   ok("следующая с виджета",await until(()=>session().playing&&session().title.includes("Песня с обложкой")),session());

@@ -57,7 +57,8 @@ class Widget : AppWidgetProvider() {
                 SizeF(100f, 40f) to view(context, R.layout.widget_row, false),
                 SizeF(110f, 110f) to view(context, R.layout.widget_small),
                 SizeF(300f, 40f) to view(context, R.layout.widget_row),
-                SizeF(230f, 120f) to view(context, R.layout.widget_big),
+                SizeF(270f, 110f) to view(context, R.layout.widget_mid),
+                SizeF(340f, 120f) to view(context, R.layout.widget_big),
                 SizeF(180f, 260f) to view(context, R.layout.widget_tall))))
             else for (id in ids) {
                 val o = manager.getAppWidgetOptions(id)
@@ -65,7 +66,8 @@ class Widget : AppWidgetProvider() {
                 manager.updateAppWidget(id, when {
                     h < 110 -> view(context, R.layout.widget_row, w >= 300)
                     h >= 260 && w >= 180 -> view(context, R.layout.widget_tall)
-                    w < 230 -> view(context, R.layout.widget_small)
+                    w < 270 -> view(context, R.layout.widget_small)
+                    w < 340 -> view(context, R.layout.widget_mid)
                     else -> view(context, R.layout.widget_big)
                 })
             }
@@ -79,7 +81,7 @@ class Widget : AppWidgetProvider() {
             setInt(R.id.back, "setColorFilter", look.back.toColorInt())
             setTextViewText(R.id.title, meta?.title ?: "Любимые песни"); setTextColor(R.id.title, ink)
             setTextViewText(R.id.artist, meta?.artist ?: "Открой плеер"); setTextColor(R.id.artist, ColorUtils.setAlphaComponent(ink, 178))
-            if (layout == R.layout.widget_big || layout == R.layout.widget_tall) {
+            if (!onPhoto && layout != R.layout.widget_row) {
                 setTextViewText(R.id.name, look.name + " ❤️"); setTextColor(R.id.name, ColorUtils.setAlphaComponent(ink, 178))
             }
             picture(context)?.let { setImageViewBitmap(R.id.cover, it) }
