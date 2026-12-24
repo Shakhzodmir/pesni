@@ -2,3 +2,10 @@ node_modules/
 dist/
 *.log
 .env*
+app/www/
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+app/ios/*.xcodeproj/
+*.jks

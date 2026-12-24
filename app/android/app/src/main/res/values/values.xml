@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="back">#FFD9D0</color>
+    <color name="icon_back">#FFDEE0</color>
+    <style name="Theme.Madina" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/back</item>
+    </style>
+</resources>

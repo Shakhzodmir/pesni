@@ -1,0 +1,54 @@
+name: Android
+on:
+  push:
+    branches: [apps]
+    paths: [src/**, public/**, app/android/**, app/test/android.mjs, app/test/media.sh, .github/workflows/android.yml, vite.config.ts]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      MADINA_BUILD: ${{ github.run_number }}
+      MADINA_KEY_PASSWORD: ${{ secrets.MADINA_KEY_PASSWORD }}
+      KEY: ${{ secrets.MADINA_KEYSTORE }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund && npm run app
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - name: Сборка
+        run: |
+          if [ -n "$KEY" ]; then echo "$KEY" | base64 -d > "$RUNNER_TEMP/madina.jks"; export MADINA_KEYSTORE="$RUNNER_TEMP/madina.jks"; fi
+          cd app/android && chmod +x gradlew && ./gradlew --console=plain assembleDebug assembleRelease
+      - uses: actions/upload-artifact@v7
+        with: { name: apk, path: app/android/app/build/outputs/apk/release/app-release.apk }
+      - name: Записи для проверки
+        run: sudo apt-get install -y -qq ffmpeg >/dev/null && sh app/test/media.sh "$RUNNER_TEMP/media"
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Проверка на эмуляторе
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+            for f in $RUNNER_TEMP/media/*; do adb push $f /sdcard/Download/; done
+            adb shell content call --uri content://media --method scan_volume --arg external_primary
+            node app/test/android.mjs shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots, path: shots }

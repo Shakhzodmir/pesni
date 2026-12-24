@@ -29,5 +29,25 @@ function offline():Plugin {
   };
 }
 
+/** Android не всегда сообщает странице про вырезы и полосы экрана, поэтому отступы задаёт само приложение. */
+function inside():Plugin {
+  return {
+    name:"madina-inside",enforce:"pre",
+    transform(code,id){
+      if(id.endsWith(".css"))return code.replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,"var(--inset-$1,env(safe-area-inset-$1))");
+    },
+    transformIndexHtml:html=>html.replace(/<link rel="manifest"[^>]*>\s*/,"")
+  };
+}
+
 // Относительные адреса: сайт работает в любой папке, в том числе на GitHub Pages.
-export default defineConfig({base:"./",plugins:[offline()],build:{target:["es2022","safari16"]}});
+// Режим app: та же страница внутри приложения для телефона, файлами и музыкой занимается сам телефон.
+export default defineConfig(({mode})=>({
+  base:"./",
+  plugins:mode==="app"?[inside()]:[offline()],
+  resolve:mode==="app"?{alias:[
+    {find:/^\.\/storage$/,replacement:join(import.meta.dirname,"src/storage.app.ts")},
+    {find:/^\.\/importer$/,replacement:join(import.meta.dirname,"src/importer.app.ts")}
+  ]}:{},
+  build:{target:["es2022","safari16"],...(mode==="app"?{outDir:"app/www",emptyOutDir:true}:{})}
+}));

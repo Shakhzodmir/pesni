@@ -14,6 +14,7 @@ import {type Folder as Group,loadFolders} from "./folders";
 import { Record } from "./Art";
 import {Brand,NameEditor,useName} from "./Brand";
 import {Scenery,ThemePanel,useAppearance} from "./Appearance";
+import {call,engine,engineElement,isApp,isIPhone,on,onBack,pick,type Picked,type State} from "./native";
 
 function playerIcon(on:boolean,size:number) {
   return on ? <Pause fill="currentColor" strokeWidth={3} size={size}/> : <Play className="playmark" fill="currentColor" strokeWidth={2.6} size={size}/>;
@@ -83,6 +84,7 @@ export default function Player(){
   const playAsked=useRef(false);
   const startX=useRef([0,0]);
   const isDemo=songs[0].demo;
+  const shelf=useRef(songs);shelf.current=songs;
   const grouped=useMemo(()=>{
     if(!currentFolder)return songs;
     const ids=new Set(currentFolder.tracks);
@@ -108,6 +110,7 @@ export default function Player(){
     if(toastTimer.current)clearTimeout(toastTimer.current);
     toastTimer.current=setTimeout(()=>setNotice(""),3200);
   }
+  const followNow=useRef(follow);followNow.current=follow;
   function favorite(t:Song){
     const v=likes.includes(t.id)?likes.filter(x=>x!==t.id):[...likes,t.id];
     setLikes(v);savePreference("likes",v);
@@ -125,6 +128,11 @@ export default function Player(){
     });
   }
   function load(t:Song,play:boolean){
+    if(isApp){
+      if(play)touched.current=true;
+      show(t);void engine.open(t,play).catch(()=>toast("Не удалось воспроизвести трек"));
+      return;
+    }
     const el=(t.kind==="video"?clip:sound).current!;
     if(audio.current && audio.current!==el) {
       const old=audio.current;old.pause();old.removeAttribute("src");old.load();
@@ -136,6 +144,19 @@ export default function Player(){
     el.src=currentSource(t);
     if(play) startAudio();
     else {el.load();setPlaying(false);}
+  }
+  // В приложении песни переключает сам телефон, экран только показывает, что играет.
+  function show(t:Song){
+    audio.current=engineElement;activeId.current=t.id;
+    setVideoMode(t.kind==="video");setSong(t);setPosition(0);setDuration(t.duration);savePreference("last",t.id);
+  }
+  function follow(s:State){
+    engine.update(s);
+    const t=shelf.current.find(x=>x.id===s.id);
+    if(!t)return;
+    if(s.id!==activeId.current){show(t);reveal(s.id)}
+    setPlaying(s.playing);setPosition(engine.currentTime);setSleepAt(s.sleep);
+    if(s.duration>0){setDuration(s.duration);if(!t.duration)void learnLength(s.id,s.duration)}
   }
   // Место в записи, чтобы продолжить с него при следующем открытии.
   function keepSpot(id:string,at:number){
@@ -149,7 +170,7 @@ export default function Player(){
   // Ползунок на экране блокировки
   function reportPosition(){
     const el=audio.current;
-    if(!el||!Number.isFinite(el.duration)||el.duration<=0)return;
+    if(isApp||!el||!Number.isFinite(el.duration)||el.duration<=0)return;
     try{navigator.mediaSession?.setPositionState?.({duration:el.duration,position:Math.min(el.currentTime,el.duration),playbackRate:1})}catch{}
   }
   async function recover(el:HTMLMediaElement){
@@ -200,6 +221,7 @@ export default function Player(){
       else toast("В этой подборке пока нет записей");
       return;
     }
+    if(isApp){void engine.step(dir);return}
     const pool=order.length?order:songs;
     let i=pool.findIndex(t=>t.id===song.id);
     let next:Song|undefined;
@@ -230,8 +252,10 @@ export default function Player(){
     }
     if(dir>0)history.current.push(song.id);
     if(history.current.length>300)history.current.shift();
-    load(next,true);
-    const li=document.getElementById("song-"+next.id), ul=tracklist.current;
+    load(next,true);reveal(next.id);
+  }
+  function reveal(id:string){
+    const li=document.getElementById("song-"+id), ul=tracklist.current;
     if(ul&&li&&ul.scrollHeight>ul.clientHeight) ul.scrollTo({top:Math.max(0,li.offsetTop-ul.clientHeight/2+li.offsetHeight/2),behavior:"smooth"});
   }
   function clearFilter(){
@@ -260,6 +284,7 @@ export default function Player(){
   }
   function timer(minutes:number){
     setSleepAt(minutes>0?Date.now()+60000*minutes:minutes);setRemaining(minutes*60);setPanel(null);
+    if(isApp)void engine.sleep(minutes>0?Date.now()+60000*minutes:minutes);
     toast(minutes===-1?"Остановлю после этой записи":minutes?"Таймер сна · "+minutes+" мин":"Таймер выключен");
   }
   async function sync(initial=false){
@@ -275,11 +300,16 @@ export default function Player(){
       setSongs(list);
       void fillWaves(applyWave);
       if(songs.map(t=>t.id).join()!==list.map(t=>t.id).join())queue.current=[];
-      if(keep.id!==activeId.current) {
+      if(isApp&&initial){
+        const now=await engine.state(), playing=list.find(t=>t.id===now.id);
+        shelf.current=list;
+        if(playing){show(playing);follow(now)}
+        else {show(keep);await engine.open(keep,false,place?.id===keep.id&&place.at<keep.duration-5?place.at:0)}
+      } else if(keep.id!==activeId.current) {
         load(keep,false);if(!initial)clearFilter();
       } else setSong(keep);
-      if(initial&&!touched.current&&place?.id===keep.id&&place.at>3&&place.at<keep.duration-5){jump(audio.current!,place.at);keepSpot(keep.id,place.at)}
-      if(initial)ready.current=true;
+      if(!isApp&&initial&&!touched.current&&place?.id===keep.id&&place.at>3&&place.at<keep.duration-5){jump(audio.current!,place.at);keepSpot(keep.id,place.at)}
+      if(initial){ready.current=true;if(isApp)engine.queue(list,getPreference("repeat",0),getPreference("shuffle",false))}
       if(playAsked.current){playAsked.current=false;startAudio()}
     }catch{
       if(rev===syncing.current)setSyncError(true);
@@ -290,7 +320,7 @@ export default function Player(){
     setLikes(getPreference("likes",[demos[0].id,demos[3].id]));
     setSort(getPreference("sort","order") as Mode);
     setLoop(getPreference("repeat",0));setShuffle(getPreference("shuffle",false));
-    audio.current=sound.current;
+    audio.current=isApp?engineElement:sound.current;
     if(!audio.current!.getAttribute("src"))audio.current!.src=demos[0].src;
     sync(true);
     return ()=>{if(toastTimer.current)clearTimeout(toastTimer.current);if(changeTimer.current)clearTimeout(changeTimer.current)};
@@ -339,7 +369,7 @@ export default function Player(){
   },[songs,busy,panel,folder]);
   useEffect(()=>{
     const media=navigator.mediaSession;
-    if(!media)return;
+    if(!media||isApp)return;
     try{
       media.metadata=new MediaMetadata({title:song.title,artist:subtitle(song),album:name+" ❤️",
         artwork:[{src:new URL(art(song),location.href).href}]});
@@ -347,7 +377,7 @@ export default function Player(){
   },[song,name]);
   useEffect(()=>{
     const media=navigator.mediaSession;
-    if(!media)return;
+    if(!media||isApp)return;
     const handlers:Partial<Record<MediaSessionAction,MediaSessionActionHandler>>={
       play:startAudio,pause:()=>audio.current?.pause(),nexttrack:()=>advance(1),previoustrack:()=>advance(-1),
       seekto:e=>seek(e.seekTime||0),seekforward:e=>seek(audio.current!.currentTime+(e.seekOffset||10)),
@@ -356,6 +386,57 @@ export default function Player(){
     for(const [name,fn] of Object.entries(handlers))try{media.setActionHandler(name as MediaSessionAction,fn)}catch{}
     media.playbackState=playing?"playing":"paused";
   },[song,playing,order,loop,shuffle,duration,sleepAt]);
+  useEffect(()=>{
+    if(!isApp)return;
+    const stop=[on<State>("state",s=>followNow.current(s)),
+      on("failed",()=>toast("Телефон не смог открыть этот файл"))];
+    const wake=()=>{if(document.visibilityState==="visible")engine.state().then(s=>followNow.current(s)).catch(()=>{})};
+    document.addEventListener("visibilitychange",wake);
+    return ()=>{stop.forEach(f=>f());document.removeEventListener("visibilitychange",wake)};
+  },[]);
+  useEffect(()=>{if(isApp&&ready.current)engine.queue(order.length?order:songs,loop,shuffle)},[order,songs,loop,shuffle,song]);
+  useEffect(()=>{if(isApp)void call("name",{name})},[name]);
+  useEffect(()=>{if(isApp)void call("bars",{dark:appearance.theme.dark,color:appearance.theme.bar,accent:appearance.theme.color})},[appearance.theme]);
+  useEffect(()=>{
+    if(!isApp||!playing)return;
+    const tick=setInterval(()=>{if(document.visibilityState==="visible")setPosition(engine.currentTime)},250);
+    return ()=>clearInterval(tick);
+  },[playing,song.id]);
+  // Картинка видео идёт без звука и держится за музыкой телефона.
+  useEffect(()=>{
+    const v=clip.current;
+    if(!isApp||!v)return;
+    if(!watch){if(v.hasAttribute("src")){v.pause();v.removeAttribute("src");v.load()}return}
+    v.muted=true;
+    if(v.getAttribute("src")!==song.src)v.src=song.src;
+    const align=()=>{
+      const at=engine.currentTime;
+      if(v.readyState>0&&!v.seeking&&Math.abs(v.currentTime-at)>(playing?.35:.05))v.currentTime=at;
+      if(playing&&v.paused&&document.visibilityState==="visible")v.play().catch(()=>{});
+      if(!playing&&!v.paused)v.pause();
+    };
+    align();const tick=setInterval(align,500);
+    v.addEventListener("loadedmetadata",align);
+    return ()=>{clearInterval(tick);v.removeEventListener("loadedmetadata",align)};
+  },[watch,song.src,playing]);
+  useEffect(()=>{if(isApp)onBack(()=>{if(!full)return false;setFull(false);return true})},[full]);
+  // Песни, которые положили в папку приложения через «Файлы» на iPhone.
+  async function adopt(){
+    if(busy||panel)return;
+    const found=await call<Picked[]>("strays");
+    if(found.length)await addFiles(found as unknown as File[]);
+  }
+  const adoptNow=useRef(adopt);adoptNow.current=adopt;
+  useEffect(()=>{
+    if(!isIPhone)return;
+    const look=()=>{if(document.visibilityState==="visible")void adoptNow.current().catch(()=>{})};
+    const first=setTimeout(look,1500);document.addEventListener("visibilitychange",look);
+    return ()=>{clearTimeout(first);document.removeEventListener("visibilitychange",look)};
+  },[]);
+  async function choosePhoneFiles(from:"files"|"gallery"){
+    try{const files=await pick(from);if(files.length)await addFiles(files as unknown as File[])}
+    catch{setErrors(["Не удалось открыть выбор файлов. Попробуй ещё раз."])}
+  }
   useEffect(()=>{
     if(panel&&!sheet.current?.open)sheet.current?.showModal();
     if(!panel)sheet.current?.close();
@@ -409,6 +490,7 @@ export default function Player(){
   }
   async function fullscreen(){
     const video=clip.current as HTMLVideoElement&{webkitEnterFullscreen?:()=>void};
+    if(isApp){setFull(f=>!f);return}
     try{
       if(document.fullscreenElement){await document.exitFullscreen();return}
       if(video.requestFullscreen){await video.requestFullscreen();return}
@@ -615,8 +697,9 @@ export default function Player(){
             <div><LoaderCircle size={18} className="spinner"/>{progress}<strong>{percent}%</strong></div>
             <progress value={percent} max={100}/><button className="cancel" onClick={()=>transfer.current?.abort()}>Остановить</button>
           </div>:<>
-          <button className="sheet-main" onClick={()=>picker.current?.click()}><Upload size={20}/>Выбрать файлы</button>
-          <small>До 1 ГБ на файл. MP3, M4A, WAV, FLAC, MP4, MOV, WebM и другие форматы, которые поддерживает твой браузер.</small></>}
+          <button className="sheet-main" onClick={()=>isApp?choosePhoneFiles("files"):picker.current?.click()}><Upload size={20}/>Выбрать файлы</button>
+          {isIPhone&&<button className="sheet-main secondary" onClick={()=>choosePhoneFiles("gallery")}><Film size={20}/>Видео из галереи</button>}
+          <small>{isApp?"":"До 1 ГБ на файл. "}MP3, M4A, WAV, FLAC, MP4, MOV{isIPhone?"":", WebM"} и другие форматы, которые поддерживает твой {isApp?"телефон":"браузер"}.</small></>}
         </>}
         {panel==="menu"&&selected&&<>
           <img className="song-art" src={art(selected)} alt=""/>

@@ -254,3 +254,6 @@ dialog{max-height:90dvh}
 .sheet-body form:has(.name-save) .folder-name{margin-top:18px}
 .name-save{margin:16px 0 0}
 .name-save+.cancel{margin-top:8px}
+
+/* Вторая кнопка добавления: видео из галереи в приложении на iPhone */
+.sheet-main.secondary{background:var(--light);color:var(--ink);margin-top:0}

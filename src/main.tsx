@@ -8,5 +8,5 @@ import "./wave.css";
 import Player from "./Player";
 
 createRoot(document.getElementById("player")!).render(<Player/>);
-if (import.meta.env.PROD && "serviceWorker" in navigator)
+if (import.meta.env.MODE==="production" && "serviceWorker" in navigator)
   navigator.serviceWorker.register("./sw.js").catch(()=>{});

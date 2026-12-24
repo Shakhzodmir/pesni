@@ -41,7 +41,7 @@ export function useAppearance(notify:(message:string)=>void){
 // Запрашиваем его ещё раз уже через неё: если он там есть, сеть не нужна.
 function keepOffline(url:string){
   const worker=navigator.serviceWorker;
-  if(!worker)return;
+  if(!worker||import.meta.env.MODE==="app")return;
   const ask=()=>{fetch(url).catch(()=>{})};
   if(worker.controller)ask();else worker.addEventListener("controllerchange",ask,{once:true});
 }

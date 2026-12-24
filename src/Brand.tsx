@@ -1,5 +1,6 @@
 import {useLayoutEffect,useRef,useState} from "react";
-import {Check,PencilLine,RotateCcw} from "lucide-react";
+import {Check,LayoutGrid,PencilLine,RotateCcw} from "lucide-react";
+import {call,isApp,isIPhone} from "./native";
 import {getPreference,savePreference} from "./library";
 
 const ORIGINAL="Madina", LIMIT=24;
@@ -75,5 +76,6 @@ export function NameEditor({name,save}:{name:string,save:(name:string)=>void}) {
       value={draft} onChange={e=>setDraft(e.target.value)}/>
     <button className="sheet-main name-save" disabled={!next}><Check size={19}/>Сохранить</button>
     {name!==ORIGINAL&&<button type="button" className="cancel" onClick={()=>save(ORIGINAL)}><RotateCcw size={16}/>Вернуть «{ORIGINAL}»</button>}
+    {isApp&&!isIPhone&&<button type="button" className="cancel" onClick={()=>void call("pinWidget")}><LayoutGrid size={16}/>Виджет на главный экран</button>}
   </form>;
 }
