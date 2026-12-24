@@ -54,13 +54,15 @@ final class PlayerTests: XCTestCase {
         check("время идёт", until(12) { (saved?.at ?? 0) > 3 }, "\(String(describing: saved))")
         let first = now?.title
         check("следующая сама", until(20) { now?.title != first && now?.playing == true }, "\(String(describing: now))")
+        for _ in 0..<4 where now?.title != "Песня с обложкой" { button("Предыдущий трек").tap(); sleep(1) }
         XCUIDevice.shared.press(.home)
-        let second = now?.title
-        check("следующая сама в фоне", until(25) { now?.title != second && now?.playing == true }, "\(String(describing: now))")
+        check("свёрнут на первой песне", now?.title == "Песня с обложкой" && now?.playing == true, "\(String(describing: now))")
+        check("следующая сама в фоне", until(25) { now?.title == "Вторая песня" && now?.playing == true }, "\(String(describing: now))")
         app.activate()
         check("экран догнал музыку", until { app.webViews.staticTexts[now?.title ?? ""].exists })
-        if now?.title != "c-video" { button("Следующий трек").exists ? button("Следующий трек").tap() : () }
-        sleep(3); shot("player")
+        for _ in 0..<4 where now?.title != "c-video" { button("Следующий трек").tap(); sleep(1) }
+        sleep(4); shot("video"); sleep(2); shot("video-later")
+        check("музыка не прервалась от картинки", now?.playing == true && (saved?.at ?? 0) > 3, "\(String(describing: saved))")
     }
 
     func test2Gallery() {
@@ -68,11 +70,16 @@ final class PlayerTests: XCTestCase {
         XCTAssert(button("Добавить аудио или видео").waitForExistence(timeout: 30))
         button("Добавить аудио или видео").tap()
         sleep(1); shot("import")
+        button("Выбрать файлы").tap()
+        sleep(4); shot("files")
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Отменить', 'Close', 'Закрыть'}")).allElementsBoundByIndex.first { $0.isHittable }
+        check("окно «Файлы» открылось", cancel != nil, app.debugDescription); cancel?.tap()
+        sleep(1)
         button("Видео из галереи").tap()
         let photo = app.images.matching(NSPredicate(format: "label CONTAINS[c] 'Video' OR label CONTAINS[c] 'Видео'")).firstMatch
         let seen = photo.waitForExistence(timeout: 20)
         sleep(1); shot("gallery")
-        if seen { photo.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.35)).tap() }
+        if seen { photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.35)).tap() }
         for name in ["Add", "Добавить", "Done", "Готово"] where app.navigationBars.buttons[name].exists { app.navigationBars.buttons[name].tap(); break }
         let count = rows.count
         check("видео из галереи обработано", until(30) { rows.count > count || app.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Уже в плейлисте'")).firstMatch.exists }, app.debugDescription)

@@ -67,10 +67,11 @@ jobs:
           mkdir -p shots && xcrun simctl io $ID screenshot shots/last.png || true
           xcrun xcresulttool export attachments --path result.xcresult --output-path shots >/dev/null || true
           python3 -c "
-          import json,os
+          import json,os,re
           for t in json.load(open('shots/manifest.json')):
-            for a in t['attachments']: os.rename('shots/'+a['exportedFileName'],'shots/'+a['suggestedHumanReadableName'].split('_')[0]+os.path.splitext(a['exportedFileName'])[1])" || true
+            for a in t['attachments']: os.rename('shots/'+a['exportedFileName'],'shots/'+re.sub(r'[^\w-]+','-',a['suggestedHumanReadableName'].split('_')[0])+os.path.splitext(a['exportedFileName'])[1])" || true
           cp test.log shots/ || true
+          cd shots; for f in *:*; do [ -e "$f" ] && rm "$f"; done; ls
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: ios-shots, path: app/ios/shots }
