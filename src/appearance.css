@@ -1,0 +1,262 @@
+/* A preset defines its own foregrounds, surfaces, and control gradient.
+   Dialogs live inside the player and inherit the same palette. */
+.app[data-theme]{
+  --play-a:#ff7a79;--play-b:#ed426e;--play-ink:#fff;--alert:#b01e3d;
+  --base:#ffd9d0;--mark:#dc5272;--safety:var(--paper);--ring:var(--red);
+  background-color:var(--base);transition:color .25s,background-color .32s;
+}
+.app:where(.night)[data-theme]{
+  --base:#0c1437;--mark:#ffc1d4;--alert:#ffa9b8;--safety:#121334;
+  --play-a:#ff939b;--play-b:#f34e91;--play-ink:#2e0c25;
+}
+.app[data-theme=lagoon]{
+  --base:#b7edf5;--paper:#f0fcfe;--ink:#073647;--sub:#1b5365;--muted:#477685;
+  --accent:#008297;--red:#006074;--play-a:#12bac8;--play-b:#006c8f;--wave-from:#00abc6;--wave-to:#006588;
+}
+.app[data-theme=garden]{
+  --base:#d0eee0;--paper:#f4fcf4;--ink:#133c31;--sub:#2e5948;--muted:#507664;
+  --accent:#217951;--red:#0d603c;--play-a:#60b27b;--play-b:#14704e;--wave-from:#3da160;--wave-to:#0e623c;
+}
+.app[data-theme=honey]{
+  --base:#ffe5ba;--paper:#fff8ea;--ink:#492c1e;--sub:#68412a;--muted:#926442;
+  --accent:#b64811;--red:#933606;--play-a:#ff9f34;--play-b:#bf410b;--wave-from:#ed8817;--wave-to:#a53b0e;
+}
+.app[data-theme=lilac]{
+  --base:#e5dcff;--paper:#fcf7ff;--ink:#36214e;--sub:#58406f;--muted:#775b97;
+  --accent:#7c42bf;--red:#63289a;--play-a:#ba7ae9;--play-b:#783bb9;--wave-from:#bd67d9;--wave-to:#6b35a3;
+}
+.app[data-theme=aurora]{
+  --base:#06282e;--paper:#0b282e;--ink:#ebfffc;--sub:#b6dfdb;--muted:#87bcb6;
+  --accent:#5fefc2;--red:#80f6d9;--play-a:#a0ffcd;--play-b:#27d4c8;--play-ink:#042b33;
+  --wave-from:#6ef5c0;--wave-to:#34dde9;
+}
+.app[data-theme=neon]{
+  --base:#211335;--paper:#261535;--ink:#fff6ff;--sub:#ecccf9;--muted:#ca99dc;
+  --accent:#ff7ad9;--red:#ff9bdc;--play-a:#ff9fe1;--play-b:#c465ff;--play-ink:#260c3c;
+  --wave-from:#6feeff;--wave-to:#ff75ec;
+}
+.app[data-theme=ember]{
+  --base:#30171d;--paper:#371f23;--ink:#fff7e9;--sub:#f4cdbb;--muted:#d6aaa1;
+  --accent:#ff995e;--red:#ffb477;--play-a:#ffd78b;--play-b:#ff8151;--play-ink:#391a18;
+  --wave-from:#ffcb77;--wave-to:#ff804c;
+}
+.app[data-theme=graphite]{
+  --base:#131419;--paper:#202126;--ink:#fafafa;--sub:#d1d3da;--muted:#a5a9b2;
+  --accent:#e9ebf3;--red:#fff;--play-a:#fff;--play-b:#bfc3ce;--play-ink:#151619;
+  --wave-from:#acb0bc;--wave-to:#fff;
+}
+.app[data-theme]:not([data-theme=sunset],[data-theme=midnight]){
+  --mark:var(--accent);--button:var(--ink);--inverse:var(--paper);
+  --edge:#ffffffb8;--tint:color-mix(in srgb,var(--paper) 78%,transparent);
+  --light:color-mix(in srgb,var(--accent) 10%,transparent);
+  --hover:color-mix(in srgb,var(--accent) 9%,transparent);
+  --active:color-mix(in srgb,var(--accent) 16%,var(--paper));
+  --panel:color-mix(in srgb,var(--paper) 86%,transparent);
+  --blush:color-mix(in srgb,var(--accent) 16%,var(--paper));
+  --rail:color-mix(in srgb,var(--accent) 28%,var(--paper));
+  --shadow:color-mix(in srgb,var(--ink) 9%,transparent);
+  --glow:color-mix(in srgb,var(--paper) 86%,transparent);
+  --wave-idle:color-mix(in srgb,var(--sub) 52%,transparent);
+}
+.app.night[data-theme]:not([data-theme=midnight]){
+  --edge:#ffffff28;--shadow:#0004;--glow:#0807148f;--safety:var(--base);
+  --light:#ffffff12;--tint:color-mix(in srgb,var(--paper) 78%,transparent);
+}
+.app[data-theme] .primary-play{
+  background:linear-gradient(139deg,var(--play-a),var(--play-b) 77%);color:var(--play-ink);
+  box-shadow:0 8px 25px -4px color-mix(in srgb,var(--play-b) 38%,transparent),inset 0 1px 2px #fff5
+}
+.app .glints,.app .shine{color:var(--mark)}
+.app .brand svg{filter:drop-shadow(1px 3px 4px color-mix(in srgb,var(--accent) 23%,transparent))}
+.app .theme-choice:hover svg{transform:rotate(-18deg)}
+.app .glass:hover{background:var(--paper);color:var(--red)}
+.app .glass:focus-visible{outline-color:var(--accent)}
+.app .file-note[aria-pressed=true] i{color:var(--play-ink)}
+.app .mw-head{box-shadow:0 0 0 1px var(--edge),0 1px 5px var(--light)}
+.app .remove,.app .errors p{color:var(--alert)}
+.app .danger{background:var(--alert);color:var(--paper)}
+.app button:focus-visible,.app input:focus-visible{outline-color:var(--ring)}
+.app button,.app .library,.app .phone-dock{transition-property:color,transform,box-shadow,background-color,border-color;transition-duration:.22s}
+.app .phone-dock button{transition:color .25s,background-color .2s,transform .18s}
+.app .primary-play:active{transform:scale(.94)}
+
+/* Make a live preview possible without obscuring the artwork or starting a
+   second copy of the player. Only this dialog uses a clear backdrop. */
+.app dialog.palette-sheet{
+  width:min(47vw,550px);margin:auto max(5.8vw,calc((100vw - 1120px) / 2)) auto auto;
+  box-shadow:inset 0 0 0 1px var(--edge),0 16px 68px #110d1d36;
+  background:var(--paper);transition:background-color .22s
+}
+.app .palette-sheet::backdrop{background:#0f092114;backdrop-filter:none;-webkit-backdrop-filter:none}
+.palette-sheet .sheet-body{padding:26px 25px 23px}
+.palette-sheet .close{top:18px;right:17px}
+.palette-sheet h2{font-size:1.48rem;letter-spacing:-.04em;line-height:1.22}
+.theme-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:17px 12px;margin:25px 0 16px}
+.theme-tile{min-width:0;flex-direction:column;gap:7px;border-radius:13px;letter-spacing:-.025em;color:var(--sub)}
+.theme-tile b{font-size:clamp(.77rem,1vw,.88rem);line-height:1.32}
+.theme-picture{
+  display:block;position:relative;width:100%;aspect-ratio:1.18;border-radius:14px;
+  background:var(--sky);box-shadow:0 3px 8px var(--shadow);transition:box-shadow .22s,transform .25s;
+}
+.theme-sample,.theme-picture img{width:100%;height:100%;border-radius:inherit;display:block;object-fit:cover}
+.theme-picture::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #15152c0c}
+.theme-pin{
+  display:grid;place-items:center;position:absolute;bottom:6px;right:6px;width:12px;height:12px;border-radius:50%;
+  box-shadow:0 1px 4px #14153421,inset 0 0 0 1px #ffffff94;color:var(--mark);background:var(--swatch);transition:transform .24s;
+}
+.theme-tile[aria-pressed=true]{color:var(--ink)}
+.theme-tile[aria-pressed=true] .theme-picture{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--red)}
+.theme-tile[aria-pressed=true] .theme-pin{width:21px;height:21px;right:4px;bottom:4px;animation:pop .3s ease-out}
+.theme-tile:focus-visible{outline-offset:5px}
+.motion-setting{
+  width:100%;justify-content:flex-start;gap:10px;min-height:50px;border-top:1px solid var(--light);
+  font-size:1rem;font-weight:700;letter-spacing:-.02em;text-align:left
+}
+.motion-setting small{font-weight:400}
+.motion-setting svg{color:var(--red)}
+.motion-setting[disabled]{cursor:default}
+.motion-setting i{
+  flex:none;display:block;margin-left:auto;position:relative;border-radius:30px;height:27px;width:46px;
+  background:var(--muted);transition:background-color .24s
+}
+.motion-setting i::after{
+  content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px #08041833;transition:transform .25s cubic-bezier(.2,.8,.32,1.2)
+}
+.motion-setting[aria-checked=true] i{background:var(--accent)}
+.motion-setting[aria-checked=true] i::after{transform:translateX(19px);background:var(--play-ink)}
+.palette-sheet .apply-theme{margin:10px 0 0;height:48px;font-size:1rem}
+@media(hover:hover){
+  .theme-tile:hover .theme-picture{transform:translateY(-3px)}
+}
+@media (max-width:820px), (max-width:1024px) and (max-height:540px) and (pointer:coarse){
+  .app dialog.palette-sheet{width:min(100%,530px);margin:auto auto 0}
+  .palette-sheet .sheet-body{padding:21px 18px calc(15px + env(safe-area-inset-bottom,0px))}
+  .palette-sheet h2{font-size:1.3rem}
+  .palette-sheet .close{top:12px;right:9px}
+  .theme-grid{gap:14px 10px;margin:21px 0 11px}
+  .theme-tile{gap:6px}
+  .theme-tile b{font-size:clamp(.68rem,3.2vw,.86rem)}
+  .theme-picture{aspect-ratio:1.1;border-radius:11px}
+  .theme-tile[aria-pressed=true] .theme-pin{height:18px;width:18px}
+  .motion-setting{font-size:.95rem;min-height:45px}
+  .palette-sheet .apply-theme{height:45px;margin-top:6px}
+}
+@media(max-width:365px){
+  .theme-grid{gap:12px 9px}
+  .palette-sheet .sheet-body{padding-inline:13px}
+}
+@media(max-height:640px){
+  .palette-sheet .sheet-body{padding-block:14px calc(10px + env(safe-area-inset-bottom,0px))}
+  .palette-sheet .close{top:5px}
+  .theme-grid{margin-block:15px 6px;row-gap:10px}
+  .theme-picture{aspect-ratio:1.4;max-height:50px}
+  .motion-setting{min-height:41px}
+  .palette-sheet .apply-theme{height:42px;margin-top:3px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .app dialog.palette-sheet{width:min(53vw,470px);margin:auto max(10px,env(safe-area-inset-right)) auto auto;border-radius:22px}
+  .palette-sheet .sheet-body{padding:12px 14px}
+  .palette-sheet h2{font-size:1.1rem}
+  .theme-grid{gap:10px 9px;margin-block:14px 5px}
+  .theme-tile b{font-size:.67rem}
+  .theme-tile{gap:4px}
+  .theme-picture{max-height:13dvh}
+  .palette-sheet .apply-theme{height:39px}
+}
+/* Clear the area behind the palette without disturbing the playback layout. */
+.app:has(.palette-sheet[open]) main>.library{visibility:hidden}
+@media(max-width:820px),(max-width:1024px) and (max-height:540px) and (pointer:coarse){
+  .app:has(.palette-sheet[open]) :is(.details,.mw,.controls,.phone-dock){visibility:hidden}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:820px),
+       (orientation:landscape) and (max-height:540px) and (max-width:1024px) and (pointer:coarse){
+  .app:has(.palette-sheet[open]) .actions{visibility:hidden}
+}
+
+/* Compare the original photographs without the transport obscuring them. */
+.palette-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;padding-right:40px}
+.palette-heading h2{padding:0}
+.wall-open{gap:6px;padding:0 10px;height:34px;border-radius:20px;background:var(--light);font-weight:700;color:var(--red);font-size:.85rem}
+.app:has(.wall-view)>:is(header,main,.phone-dock,.toast){visibility:hidden}
+.app dialog.palette-sheet:has(.wall-view){
+  inset:0;width:100%;max-width:none;height:100vh;height:100dvh;max-height:none;
+  background:transparent;box-shadow:none;overflow:hidden;border-radius:0;margin:0;
+}
+.palette-sheet:has(.wall-view)::backdrop{background:transparent}
+.app dialog.palette-sheet:has(.wall-view) .sheet-body{height:100%;padding:0}
+.palette-sheet:has(.wall-view) .close{display:none}
+.wall-view{
+  width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(21px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+}
+.wall-back,.wall-actions{
+  display:flex;align-items:center;border-radius:42px;color:var(--ink);background:var(--paper);
+  background:color-mix(in srgb,var(--paper) 95%,transparent);border:1px solid var(--edge);
+  box-shadow:0 6px 26px #0704092e;animation:pop .28s ease-out;
+}
+.wall-back{align-self:flex-start;height:43px;gap:8px;padding:0 16px;font-size:.94rem;font-weight:700}
+.wall-actions{gap:3px;padding:6px;justify-content:center}
+.wall-actions .icon{width:43px}
+.app .wall-actions h2{width:94px;padding:0;text-align:center;font-size:1rem;letter-spacing:-.02em}
+.app .wall-actions small{margin-top:3px;font-size:.69rem;font-weight:700;letter-spacing:.04em;line-height:1.12}
+.wall-accept{
+  height:44px;border-radius:24px;background:var(--button);color:var(--inverse);padding:0 16px;
+  font-size:.92rem;letter-spacing:-.01em;font-weight:700;gap:6px
+}
+@media (max-width:480px){
+  .wall-open{font-size:.76rem;padding-inline:9px;gap:5px}
+  .palette-heading{padding-right:36px}
+  .palette-heading h2{font-size:clamp(1.08rem,5vw,1.32rem)}
+  .wall-back{height:40px;font-size:.86rem}
+  .wall-accept{padding-inline:11px;font-size:.84rem}
+  .app .wall-actions h2{width:80px}
+}
+@media (max-width:365px),(max-width:630px) and (orientation:landscape) and (max-height:540px){
+  .wall-open{background:none;padding:0 2px;height:28px}
+  .palette-heading h2{font-size:1.02rem}
+  .wall-actions .icon{width:38px}
+  .wall-actions{padding:4px;gap:1px}
+  .app .wall-actions h2{width:76px;font-size:.92rem}
+  .wall-accept{padding-inline:13px}
+  .wall-accept svg{display:none}
+}
+
+/* Text and transport sit directly on the photograph. Keep surface
+   colors in the playlist and dialogs independent of the shot. */
+.app .brand{filter:none}
+.app .now{color:var(--ink)}
+.app .now .track-info p{font-weight:500}
+.app .now .mw-time{font-weight:700}
+.app[data-theme=sunset] .now{
+  --ink:#2d192a;--sub:#4d3040;--wave-idle:#60344494;--accent:#db285b;--wave-from:#e94a53;--wave-to:#cd1454
+}
+.app[data-theme=lagoon] .now{
+  --ink:#032e39;--sub:#0c4053;--wave-idle:#0a3542ad;--accent:#006f86
+}
+.app[data-theme=sunset] .brand{--ink:#321c30;--accent:#db2958}
+.app[data-theme=lagoon] .brand{--ink:#032d39}
+@media(orientation:portrait){.app[data-theme=lagoon] .brand{--accent:#00475a}}
+.app[data-theme=garden] .brand{--ink:#153728}
+.app[data-theme=honey]{--lit-accent:#ffb55e}
+.app[data-theme=garden]{--lit-accent:#93f2bd}
+.app[data-theme=lilac]{--lit-accent:#edb7ff}
+.app:is([data-theme=honey],[data-theme=lilac],.night) .brand{
+  --ink:#fff;--accent:var(--lit-accent,var(--mark));text-shadow:0 2px 4px #0009
+}
+.app:is([data-theme=garden],[data-theme=honey],[data-theme=lilac],.night) .now{
+  --ink:#fff;--sub:#fff;--wave-idle:#ffffff91;--ring:#fff;
+  --transport-shadow:drop-shadow(0 1px 2px #0009)
+}
+.app:is([data-theme=garden],[data-theme=honey],[data-theme=lilac]) .now{
+  --accent:var(--lit-accent);--red:var(--lit-accent);--wave-from:var(--lit-accent);--wave-to:var(--lit-accent)
+}
+.app:is([data-theme=garden],[data-theme=honey],[data-theme=lilac],.night) .now :is(.details,.mw-time){
+  text-shadow:0 1px 3px #0009
+}
+.app .now :is(.now-actions .icon,.controls .icon,.mw-shape){filter:var(--transport-shadow,none)}
+.app:is([data-theme=honey],[data-theme=lilac],[data-theme=garden]) .now :is(.glints,.shine){color:var(--lit-accent)}
+.app .now .disc-mode[aria-pressed=true]{background:var(--paper);color:var(--button)}
+.app:is([data-theme=garden],[data-theme=honey],[data-theme=lilac]) .now .disc-mode[aria-pressed=true]{color:var(--play-b)}
+.app.night .now .disc-mode[aria-pressed=true]{color:var(--accent)}
