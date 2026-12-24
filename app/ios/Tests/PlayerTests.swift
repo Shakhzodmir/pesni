@@ -53,8 +53,7 @@ final class PlayerTests: XCTestCase {
         check("музыка играет", until { now?.playing == true }, "\(String(describing: now))")
         check("кнопка стала паузой", button("Пауза").waitForExistence(timeout: 5))
         check("время идёт", until(12) { (saved?.at ?? 0) > 3 }, "\(String(describing: saved))")
-        let first = now?.title
-        check("следующая сама", until(20) { now?.title != first && now?.playing == true }, "\(String(describing: now))")
+        check("следующая сама", until(20) { now?.title != "Песня с обложкой" && now?.playing == true }, "\(String(describing: now))")
         for _ in 0..<4 where now?.title != "Песня с обложкой" { button("Предыдущий трек").tap(); sleep(1) }
         XCUIDevice.shared.press(.home)
         check("свёрнут на первой песне", now?.title == "Песня с обложкой" && now?.playing == true, "\(String(describing: now))")
@@ -72,9 +71,32 @@ final class PlayerTests: XCTestCase {
         button("Добавить аудио или видео").tap()
         sleep(1); shot("import")
         button("Выбрать файлы").tap()
-        sleep(4); shot("files")
-        let cancel = app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Отменить', 'Close', 'Закрыть'}")).allElementsBoundByIndex.first { $0.isHittable }
-        check("окно «Файлы» открылось", cancel != nil, app.debugDescription); cancel?.tap()
+        sleep(4)
+        // Панель внизу: «Обзор» → «На iPhone» → файл
+        func tapAny(_ names: [String], _ seconds: Double = 8) -> Bool {
+            let match = NSPredicate(format: "label IN %@ OR identifier IN %@", names, names)
+            var found: XCUIElement?
+            _ = until(seconds) {
+                for query in [app.tabBars.buttons, app.buttons, app.cells, app.staticTexts] {
+                    if let e = query.matching(match).allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { found = e; return true }
+                }
+                return false
+            }
+            found?.tap(); return found != nil
+        }
+        _ = tapAny(["Browse", "Обзор"]); sleep(2); shot("files")
+        if !app.cells.containing(NSPredicate(format: "label CONTAINS 'd-extra'")).firstMatch.exists { _ = tapAny(["On My iPhone", "На iPhone", "DOC.sidebar.item.On My iPhone"]); sleep(2) }
+        let extra = app.cells.matching(NSPredicate(format: "label CONTAINS 'd-extra' OR identifier CONTAINS 'd-extra'")).firstMatch
+        check("файл виден в «Файлах»", extra.waitForExistence(timeout: 8), app.debugDescription)
+        if extra.exists { extra.tap() }
+        sleep(1); shot("files-picked")
+        _ = tapAny(["Open", "Открыть"], 4)
+        check("песня из «Файлов» добавлена", until(25) { rows.contains { $0.title == "Из Файлов" } }, "\(rows.map(\.title))")
+        shot("files-done")
+        // На случай, если окно осталось открытым
+        let close = app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Отменить'}")).firstMatch
+        if close.exists { close.tap(); sleep(1) }
+        if !button("Видео из галереи").exists { button("Добавить аудио или видео").tap() }
         sleep(1)
         button("Видео из галереи").tap()
         let photo = app.images.matching(NSPredicate(format: "label CONTAINS[c] 'Video' OR label CONTAINS[c] 'Видео'")).firstMatch
