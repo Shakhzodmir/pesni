@@ -157,7 +157,28 @@ try{
   ok("вернулся ко второй песне",await until(()=>session().title==="Вторая песня"&&session().playing),session());
   await ev(`window.madinaAndroid.postMessage(JSON.stringify({id:999997,name:"sleep",args:{until:-1}}))`);
   await ev(`window.madinaAndroid.postMessage(JSON.stringify({id:999996,name:"seek",args:{position:9}}))`);
-  ok("таймер остановил в конце песни",await plays(false,15000)&&await until(()=>session().title==="Вторая песня"&&spot()<500,3000),[spot(),session()]);
+  await sleep(4500);
+  ok("таймер остановил в конце песни",await until(()=>!session().playing&&session().title==="Вторая песня"&&spot()<500),[spot(),session()]);
+
+  // тот же виджет в других размерах
+  sh("input keyevent 3");await sleep(800);
+  const edge=async()=>{ // границы виджета
+    const p=(await find(widget("Играть"),6000));const all=screen().filter(e=>e.id===PKG+":id/root");
+    return {p,b:all[0]?.b};
+  };
+  const resize=async(name,from,to)=>{
+    const {b}=await edge();if(!b)return ok("размер "+name,false,"нет виджета");
+    const [x,y]=[(b[0]+b[2])>>1,b[1]+40];
+    sh(`input swipe ${x} ${y} ${x} ${y} 1200`);await sleep(900);
+    const [fx,fy]=from(b),[tx,ty]=to(b);
+    sh(`input swipe ${fx} ${fy} ${tx} ${ty} 900`);await sleep(900);
+    sh("input tap 540 1500");await sleep(1500);shot("size-"+name);
+    ok("размер "+name,await find(widget("Играть"),5000));
+  };
+  await resize("row",b=>[(b[0]+b[2])>>1,b[3]],b=>[(b[0]+b[2])>>1,b[1]+(b[3]-b[1])/2.2|0]);
+  await resize("tall",b=>[(b[0]+b[2])>>1,b[3]],b=>[(b[0]+b[2])>>1,b[3]+900]);
+  await resize("half",b=>[b[2],(b[1]+b[3])>>1],b=>[(b[0]+b[2])>>1,(b[1]+b[3])>>1]);
+  await resize("small",b=>[(b[0]+b[2])>>1,b[3]],b=>[(b[0]+b[2])>>1,b[1]+560]);
 }catch(e){ok("проверка дошла до конца",false,String(e.stack));shot("error")}
 writeFileSync(`${shots}/log.txt`,adb("logcat","-d","-t","3000"));
 const crash=adb("logcat","-d","-b","crash");ok("приложение не падало",!crash.includes(PKG),crash.slice(0,3000));
