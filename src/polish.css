@@ -244,3 +244,13 @@ dialog{max-height:90dvh}
   .brand{font-size:2.25rem}
   .actions,.app .actions{gap:8px}
 }
+/* Надпись в шапке: нажатие открывает её изменение. */
+.brand:active{transform:rotate(-4deg) translateY(-2px) scale(.96)}
+.brand>span{text-align:center}
+.brand.two-lines>span{white-space:normal;text-wrap:balance;line-height:.86}
+.brand:focus-visible{border-radius:14px}
+/* После ввода с экранной клавиатуры телефон обводит кнопку рамкой, она там лишняя. */
+@media(hover:none){.brand:focus-visible{outline:none}}
+.sheet-body form:has(.name-save) .folder-name{margin-top:18px}
+.name-save{margin:16px 0 0}
+.name-save+.cancel{margin-top:8px}

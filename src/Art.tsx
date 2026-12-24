@@ -1,12 +1,4 @@
 import { art, Song } from "./library";
-export function Brand(){
-  return <div className="brand" aria-label="Madina ❤️">Madina
-    <svg viewBox="0 0 56 48" aria-hidden="true" fill="none">
-      <path d="M23 42C21 36 4 20 7 11 10 3 20 9 24 19 28 11 41 -1 47 6 55 14 34 34 23 42Z" stroke="currentColor" strokeWidth="3.7" fill="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M23 41Q31 34 38 26" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-    </svg>
-  </div>
-}
 export function Record({song,vinyl,onFlip}:{song:Song,vinyl:boolean,onFlip:()=>void}){
   const src=art(song);
   return <button className={"record"+(vinyl?" opened":"")} onClick={onFlip}

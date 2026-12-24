@@ -26,6 +26,7 @@ npm run build   # проверить типы и собрать в dist
 | `src/storage.ts` | хранение на устройстве, перенос песен из первой версии |
 | `src/importer.ts`, `src/tags.js` | добавление файлов, название и обложка из тегов |
 | `src/measure.ts`, `src/Wave.tsx` | шкала громкости |
+| `src/Brand.tsx` | надпись в шапке, которую каждый меняет под себя |
 | `src/sw.js`, `vite.config.ts` | работа без интернета |
 | `src/palette.ts`, `src/*.css` | темы и оформление |
 

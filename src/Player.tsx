@@ -5,13 +5,14 @@ import { Palette, Plus, Search, Heart, Shuffle, Repeat, Repeat1, SkipBack, SkipF
 import { Song, demos, art, time, getPreference, savePreference, trackCount, subtitle, getSongs, getDemos, remove } from "./library";
 import {upload} from "./importer";
 import {fillWaves} from "./measure";
-import {currentSource,refreshSource} from "./storage";
+import {currentSource,refreshSource,updateRow} from "./storage";
 import {CoverEditor} from "./Cover";
 import {PhoneDock,PhoneQueue,usePhone} from "./Phone";
 import {Wave} from "./Wave";
 import {FolderPanel} from "./FolderPanel";
 import {type Folder as Group,loadFolders} from "./folders";
-import { Brand, Record } from "./Art";
+import { Record } from "./Art";
+import {Brand,NameEditor,useName} from "./Brand";
 import {Scenery,ThemePanel,useAppearance} from "./Appearance";
 
 function playerIcon(on:boolean,size:number) {
@@ -19,12 +20,13 @@ function playerIcon(on:boolean,size:number) {
 }
 type Mode = "order" | "title" | "length";
 type Filter="all"|"audio"|"video"|"likes";
-type Panel = "themes" | "folders" | "timer" | "import" | "cover" | "menu" | "delete" | "sort" | null;
+type Panel = "themes" | "folders" | "timer" | "import" | "cover" | "menu" | "delete" | "sort" | "name" | null;
 export default function Player(){
   const [songs,setSongs]=useState<Song[]>(demos);
   const [song,setSong]=useState<Song>(demos[0]);
   const [likes,setLikes]=useState<string[]>([demos[0].id,demos[3].id]);
   const appearance=useAppearance(toast);
+  const [name,rename]=useName();
   const [playing,setPlaying]=useState(false);
   const [position,setPosition]=useState(0);
   const [duration,setDuration]=useState(song.duration);
@@ -156,6 +158,11 @@ export default function Player(){
     if(!url){setPlaying(false);if(touched.current)toast("Браузер не смог открыть файл");return}
     recovering.current=id;el.src=url;jump(el,at);
     if(again)startAudio();
+  }
+  // Длинное видео телефон иногда сохраняет без длительности: узнаём её при первом открытии.
+  async function learnLength(id:string,length:number){
+    const next=await updateRow(id,{duration:length}).catch(()=>null);
+    if(next)applyWave(next);
   }
   function applyWave(next:Song){
     setSongs(list=>list.map(t=>t.id===next.id?{...t,peaks:next.peaks,duration:next.duration}:t));
@@ -308,10 +315,10 @@ export default function Player(){
     const media=navigator.mediaSession;
     if(!media)return;
     try{
-      media.metadata=new MediaMetadata({title:song.title,artist:subtitle(song),album:"Madina ❤️",
+      media.metadata=new MediaMetadata({title:song.title,artist:subtitle(song),album:name+" ❤️",
         artwork:[{src:new URL(art(song),location.href).href}]});
     }catch{}
-  },[song]);
+  },[song,name]);
   useEffect(()=>{
     const media=navigator.mediaSession;
     if(!media)return;
@@ -432,7 +439,7 @@ export default function Player(){
       setPosition(at);
       if(touched.current&&Math.abs(at-spot.current)>=5)keepSpot(activeId.current,at);
     },
-    onLoadedMetadata:e=>{const d=e.currentTarget.duration;if(e.currentTarget===audio.current&&d>0&&Number.isFinite(d)){setDuration(d);reportPosition()}},
+    onLoadedMetadata:e=>{const d=e.currentTarget.duration;if(e.currentTarget===audio.current&&d>0&&Number.isFinite(d)){setDuration(d);reportPosition();if(!song.duration)void learnLength(activeId.current,d)}},
     onEnded:e=>{if(e.currentTarget===audio.current)advance(1,true)},
     onError:e=>{if(e.currentTarget===audio.current&&e.currentTarget.hasAttribute("src"))void recover(e.currentTarget)}
   };
@@ -487,7 +494,7 @@ export default function Player(){
     <audio ref={sound} {...events}/>
     {dragging&&<div className="drop"><Upload size={34}/>Перетащи аудио или видео сюда</div>}
     <header>
-      <Brand/>
+      <Brand name={name} onEdit={()=>openDialog("name")}/>
       <div className="actions">
         <button className={"icon theme sleep-button"+(sleepAt?" set":"")} aria-label="Таймер сна" title="Таймер сна" onClick={()=>openDialog("timer")}><AlarmClock size={21}/>{!!sleepAt&&<span>{sleepAt<0?"1":time(remaining)}</span>}</button>
         <button title="Темы и анимация" className="icon theme theme-choice" onClick={()=>openDialog("themes")}
@@ -562,6 +569,7 @@ export default function Player(){
         {panel==="themes"&&<ThemePanel value={appearance.current} pick={appearance.preview}
           reduce={appearance.reduce} accept={()=>{appearance.apply();setPanel(null)}}/>}
         {panel==="folders"&&<FolderPanel songs={songs} active={folder} target={selected} onList={setFolders} busy={busy} lock={setBusy} onSelect={chooseFolder} onSaved={toast} close={()=>setPanel(null)}/>}
+        {panel==="name"&&<NameEditor name={name} save={next=>{rename(next);setPanel(null);toast("Надпись изменена")}}/>}
         {panel==="timer"&&<>
           <div className="sheet-symbol"><AlarmClock size={26}/></div>
           <h2 id="dialog-title">Таймер сна</h2>
@@ -582,7 +590,7 @@ export default function Player(){
             <progress value={percent} max={100}/><button className="cancel" onClick={()=>transfer.current?.abort()}>Остановить</button>
           </div>:<>
           <button className="sheet-main" onClick={()=>picker.current?.click()}><Upload size={20}/>Выбрать файлы</button>
-          <small>До 90 МБ на файл. MP3, M4A, WAV, FLAC, MP4, MOV, WebM и другие форматы, которые поддерживает твой браузер.</small></>}
+          <small>До 1 ГБ на файл. MP3, M4A, WAV, FLAC, MP4, MOV, WebM и другие форматы, которые поддерживает твой браузер.</small></>}
         </>}
         {panel==="menu"&&selected&&<>
           <img className="song-art" src={art(selected)} alt=""/>

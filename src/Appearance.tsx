@@ -37,6 +37,15 @@ export function useAppearance(notify:(message:string)=>void){
   return {theme,current,reduce,apply,preview:setPreview,cancel:()=>setPreview(null)};
 }
 
+// При первом открытии фон грузится раньше, чем включается память для работы без интернета.
+// Запрашиваем его ещё раз уже через неё: если он там есть, сеть не нужна.
+function keepOffline(url:string){
+  const worker=navigator.serviceWorker;
+  if(!worker)return;
+  const ask=()=>{fetch(url).catch(()=>{})};
+  if(worker.controller)ask();else worker.addEventListener("controllerchange",ask,{once:true});
+}
+
 // A picture only requests the rendition that matches the viewport. Keep the
 // large originals out of the thumbnail grid when people browse the themes.
 function ThemeImage({theme,small=false}:{theme:Theme;small?:boolean}){
@@ -44,7 +53,8 @@ function ThemeImage({theme,small=false}:{theme:Theme;small?:boolean}){
   return <picture className={small?"theme-sample":"landscape"}>
     <source media="(orientation: portrait)" srcSet={base+"-tall.webp"}/>
     <img alt="" src={base+"-wide.webp"} draggable={false} decoding="async"
-      fetchPriority={small?"auto":"high"}/>
+      fetchPriority={small?"auto":"high"} onError={e=>{e.currentTarget.style.visibility="hidden"}}
+      onLoad={e=>{e.currentTarget.style.visibility="";if(!small)keepOffline(e.currentTarget.currentSrc)}}/>
   </picture>
 }
 

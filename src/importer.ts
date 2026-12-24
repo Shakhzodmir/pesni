@@ -73,21 +73,31 @@ function thumbnail(video:HTMLVideoElement,signal:AbortSignal):Promise<Blob|null>
 // Тип задаём сами: телефоны часто отдают файл без него, а без типа iOS не играет.
 const types:Record<string,string>={mp3:"audio/mpeg",m4a:"audio/mp4",aac:"audio/aac",ogg:"audio/ogg",oga:"audio/ogg",
   opus:"audio/ogg",wav:"audio/wav",flac:"audio/flac",weba:"audio/webm",m4v:"video/mp4",mov:"video/quicktime",ogv:"video/ogg"};
-function mediaType(name:string,kind:"audio"|"video") {
-  const ext=name.split(".").pop()!.toLowerCase();
+const known=/\.(mp3|m4a|aac|wav|ogg|opus|flac|webm|mp4|oga|weba|m4v|mov|ogv)$/i;
+const films=/\.(mp4|m4v|mov|webm|ogv)$/i;
+function mediaType(file:File,kind:"audio"|"video") {
+  if (!known.test(file.name)) return file.type;
+  const ext=file.name.split(".").pop()!.toLowerCase();
   return types[ext]||kind+"/"+ext;
+}
+
+const LIMIT=1024**3;
+async function checkRoom(file:File) {
+  if (file.size>LIMIT) throw new Error("Размер файла больше 1 ГБ");
+  const {quota,usage}=await navigator.storage?.estimate?.().catch(()=>null)||{};
+  if (quota && file.size>quota-(usage||0)) throw new Error("На устройстве не хватает места для этого файла");
 }
 
 export async function upload(file:File, songs:Song[], onProgress:(percent:number)=>void, signal:AbortSignal):Promise<Song> {
   check(signal);
   if (!file.size) throw new Error("Пустой файл");
-  if (file.size>90*1024*1024) throw new Error("Размер файла больше 90 МБ");
-  if (!/\.(mp3|m4a|aac|wav|ogg|opus|flac|webm|mp4|oga|weba|m4v|mov|ogv)$/i.test(file.name))
-    throw new Error("Формат не поддерживается");
+  // Галерея телефона может отдать файл без знакомого расширения: тогда верим его типу.
+  if (!known.test(file.name) && !/^(audio|video)\//.test(file.type)) throw new Error("Формат не поддерживается");
+  await checkRoom(file);
   onProgress(0);
   check(signal);
   // An attached album cover in an MP3 or M4A is not a video stream.
-  const video=/\.(mp4|m4v|mov|webm|ogv)$/i.test(file.name) ? document.createElement("video") : null;
+  const video=(known.test(file.name) ? films.test(file.name) : file.type.startsWith("video/")) ? document.createElement("video") : null;
   if (video) video.playsInline=true;
   const el=video || document.createElement("audio");
   const url=URL.createObjectURL(file);
@@ -98,18 +108,20 @@ export async function upload(file:File, songs:Song[], onProgress:(percent:number
     const [tags,length]=await Promise.all([readTags(file),inspect(el,file,signal)]);
     check(signal);
     if (length>86400) throw new Error("Файл длиннее 24 часов");
-    duration=Number.isFinite(length)?length:video?NaN:await decodedLength(file);
-    if (!(duration>0)) throw unreadable();
+    // Видео не открылось за 8 секунд, но и ошибки нет: сохраняем, длительность узнаем при первом просмотре.
+    const late=!!video && Number.isNaN(length);
+    duration=Number.isFinite(length)?length:late?0:await decodedLength(file);
+    if (!late && !(duration>0)) throw unreadable();
     check(signal);
     title=Array.from(tags.title).slice(0,128).join("").trim();
     artist=Array.from(tags.artist).slice(0,128).join("").trim();
     if (songs.some(t=>t.size===file.size && t.title===title && Math.abs(t.duration-duration)<0.1))
       throw new Error("Уже в плейлисте");
     picture=tags.cover;
-    if (video && video.videoWidth>0 && video.videoHeight>0) {
+    if (late || (video && video.videoWidth>0 && video.videoHeight>0)) {
       kind="video";
-      if (!picture) picture=await thumbnail(video,signal);
-    } else if (/\.(mov|m4v|ogv)$/i.test(file.name)) throw unreadable();
+      if (!picture && !late) picture=await thumbnail(video!,signal);
+    } else if (/\.(mov|m4v|ogv)$/i.test(file.name) || (video && !known.test(file.name))) throw unreadable();
   } finally {
     el.removeAttribute("src");
     el.load();
@@ -118,7 +130,7 @@ export async function upload(file:File, songs:Song[], onProgress:(percent:number
   check(signal);
   onProgress(40);
   const song=await addSong({id:crypto.randomUUID(),title,artist,duration,size:file.size,kind},
-    new Blob([file],{type:mediaType(file.name,kind)}),picture);
+    new Blob([file],{type:mediaType(file,kind)}),picture);
   onProgress(100);
   return song;
 }
