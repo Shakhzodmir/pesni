@@ -79,6 +79,8 @@ export default function Player(){
   const touched=useRef(false);
   const spot=useRef(0);
   const recovering=useRef("");
+  const ready=useRef(false);
+  const playAsked=useRef(false);
   const startX=useRef([0,0]);
   const isDemo=songs[0].demo;
   const grouped=useMemo(()=>{
@@ -277,6 +279,8 @@ export default function Player(){
         load(keep,false);if(!initial)clearFilter();
       } else setSong(keep);
       if(initial&&!touched.current&&place?.id===keep.id&&place.at>3&&place.at<keep.duration-5){jump(audio.current!,place.at);keepSpot(keep.id,place.at)}
+      if(initial)ready.current=true;
+      if(playAsked.current){playAsked.current=false;startAudio()}
     }catch{
       if(rev===syncing.current)setSyncError(true);
     }
@@ -291,6 +295,28 @@ export default function Player(){
     sync(true);
     return ()=>{if(toastTimer.current)clearTimeout(toastTimer.current);if(changeTimer.current)clearTimeout(changeTimer.current)};
   },[]);
+  // Ссылки с виджета: …/pesni/#play, #list, #likes, #folders, #add, #timer, #themes
+  useEffect(()=>{
+    const go=()=>{
+      const place=location.hash.slice(1);
+      if(!["play","list","likes","folders","add","timer","themes"].includes(place))return;
+      window.history.replaceState(null,"",location.pathname+location.search);
+      if(busy)return;
+      setPanel(null);setDrawer(false);
+      if(place==="play"){
+        if(!ready.current)playAsked.current=true;
+        else if(audio.current?.paused)startAudio();
+      }
+      if(place==="folders"||place==="timer"||place==="themes")openDialog(place);
+      if(place==="add")openDialog("import");
+      if(place==="likes"||place==="list"){
+        clearFilter();switchFilter(place==="likes"?"likes":"all");
+        if(phone)setDrawer(true);
+      }
+    };
+    go();window.addEventListener("hashchange",go);
+    return ()=>window.removeEventListener("hashchange",go);
+  },[busy,phone]);
   useEffect(()=>{
     if(sleepAt<=0)return;
     const tick=()=>{
