@@ -8,4 +8,12 @@ app/android/build/
 app/android/app/build/
 app/android/local.properties
 app/ios/*.xcodeproj/
+app/ios/App/Info.plist
+app/ios/App/Madina.entitlements
+app/ios/Widget/Info.plist
+app/ios/Widget/MadinaWidget.entitlements
+app/ios/build/
+app/ios/sim/
+app/ios/Payload/
+app/ios/*.ipa
 *.jks

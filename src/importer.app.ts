@@ -30,7 +30,9 @@ export async function upload(source:File, songs:Song[], onProgress:(percent:numb
     onProgress(100);
     return song;
   } catch(e) {
-    if(taken&&!token.startsWith("here:"))void call("drop",{file:taken.file});
+    // Файл из папки приложения остаётся на месте, но второй раз его не предлагаем
+    if(token.startsWith("here:")){if(!signal.aborted)void call("ignore",{token})}
+    else if(taken)void call("drop",{file:taken.file});
     throw e;
   } finally {off();signal.removeEventListener("abort",quit);}
 }
