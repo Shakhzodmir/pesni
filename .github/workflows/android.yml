@@ -50,6 +50,7 @@ jobs:
             for f in $RUNNER_TEMP/media/*; do adb push $f /sdcard/Download/$(basename $f); done
             adb shell content call --uri content://media --method scan_volume --arg external_primary
             node app/test/android.mjs shots
+            node app/test/release.mjs app/android/app/build/outputs/apk/release/app-release.apk shots
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: shots, path: shots }
