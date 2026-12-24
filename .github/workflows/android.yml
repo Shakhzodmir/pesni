@@ -2,7 +2,7 @@ name: Android
 on:
   push:
     branches: [apps]
-    paths: [src/**, public/**, app/android/**, app/test/android.mjs, app/test/media.sh, .github/workflows/android.yml, vite.config.ts]
+    paths: [src/**, public/**, app/android/**, app/test/*.mjs, app/test/media.sh, .github/workflows/android.yml, vite.config.ts]
   workflow_dispatch:
 permissions:
   contents: read

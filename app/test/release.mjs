@@ -12,7 +12,12 @@ for(let i=0;i<40&&!playing;i++){
   const s=adb("shell","dumpsys media_session").toString(), at=s.indexOf("package="+PKG);
   playing=at>=0&&s.slice(at,at+3000).includes("state=PLAYING");
 }
-writeFileSync(shots+"/release.png",adb("exec-out","screencap","-p"));
+// Пустой экран одного цвета сжимается в крошечный файл, настоящий плеер — нет
+const from=Date.now();let picture;
+do{picture=adb("exec-out","screencap","-p");if(picture.length>400000)break;await sleep(700)}while(Date.now()-from<30000);
+const drawn=picture.length>400000;
+console.log(drawn?"ok  плеер нарисован":"BAD экран остался пустым",Math.round((Date.now()-from)/1000)+" с после начала музыки",picture.length);
+writeFileSync(shots+"/release.png",picture);
 const crash=adb("logcat","-d","-b","crash").toString();
 console.log(playing?"ok  готовый файл установлен и играет":"BAD готовый файл не заиграл",crash.includes(PKG)?crash.slice(0,2000):"");
-process.exit(playing&&!crash.includes(PKG)?0:1);
+process.exit(playing&&drawn&&!crash.includes(PKG)?0:1);
