@@ -101,8 +101,13 @@ object Engine {
 
     /** Список кончился или сработал таймер «до конца записи»: возвращаемся к началу песни. */
     private fun finished() {
+        val id = player.currentMediaItem?.mediaId
         sleep(0)
-        main.post { player.pause(); player.seekTo(0) }
+        main.post {
+            val p = player
+            p.pause()
+            p.seekTo((0 until p.mediaItemCount).firstOrNull { p.getMediaItemAt(it).mediaId == id } ?: p.currentMediaItemIndex, 0)
+        }
     }
 
     /* ---------- команды ---------- */

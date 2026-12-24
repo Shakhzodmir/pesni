@@ -152,10 +152,12 @@ try{
   ok("кнопка показывает паузу",await until(()=>ev(`[...document.querySelectorAll("button")].some(b=>b.ariaLabel==="Пауза")`)));
 
   // таймер «до конца записи»
-  await until(list);await pick("Вторая песня");await sleep(1500);
+  await until(list);await pick("c-video");await until(()=>session().title==="c-video"&&session().playing);
+  await until(list);await pick("Вторая песня");
+  ok("вернулся ко второй песне",await until(()=>session().title==="Вторая песня"&&session().playing),session());
   await ev(`window.madinaAndroid.postMessage(JSON.stringify({id:999997,name:"sleep",args:{until:-1}}))`);
   await ev(`window.madinaAndroid.postMessage(JSON.stringify({id:999996,name:"seek",args:{position:9}}))`);
-  ok("таймер остановил в конце песни",await plays(false,15000)&&session().title.includes("Вторая песня"),session());
+  ok("таймер остановил в конце песни",await plays(false,15000)&&await until(()=>session().title==="Вторая песня"&&spot()<500,3000),[spot(),session()]);
 }catch(e){ok("проверка дошла до конца",false,String(e.stack));shot("error")}
 writeFileSync(`${shots}/log.txt`,adb("logcat","-d","-t","3000"));
 const crash=adb("logcat","-d","-b","crash");ok("приложение не падало",!crash.includes(PKG),crash.slice(0,3000));
