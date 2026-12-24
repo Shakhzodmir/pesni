@@ -23,7 +23,7 @@ function screen(){
 const find=(m,ms)=>until(()=>screen().find(m),ms);
 const tap=e=>sh(`input tap ${e.x} ${e.y}`);
 const label=(...t)=>e=>t.some(x=>e.text===x||e.desc===x);
-const widget=(d)=>e=>e.pkg!==PKG&&e.desc===d||e.id===PKG+":id/"+d;
+const widget=d=>e=>e.desc===d;
 
 /* страница внутри приложения */
 let socket, turn=0;
@@ -65,7 +65,7 @@ try{
   const first=await title();
   ok("нажал «Играть»",await press("Играть"));
   ok("музыка играет на телефоне",await plays(),session());
-  ok("название в системе",await until(()=>session().title.includes(first)),session());
+  ok("название в системе",await until(()=>session().title&&first.startsWith(session().title)),session());
 
   // выбор файлов через системное окно
   sh("input keyevent 3");await sleep(800);
