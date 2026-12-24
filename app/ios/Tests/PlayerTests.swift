@@ -28,11 +28,12 @@ final class PlayerTests: XCTestCase {
         return test()
     }
     private func check(_ name: String, _ value: Bool, _ note: @autoclosure () -> String = "") {
-        print(value ? "ПРОВЕРКА ok  \(name)" : "ПРОВЕРКА BAD \(name) \(note())")
+        print(Date().formatted(.dateTime.minute().second()), value ? "ПРОВЕРКА ok  \(name)" : "ПРОВЕРКА BAD \(name) \(note())")
         if !value { XCTFail(name) }
     }
     private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+        // Симулятор видит диск компьютера, поэтому снимки сразу ложатся туда
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/madina-shots/\(name).png"))
     }
     private func button(_ name: String) -> XCUIElement { app.webViews.buttons[name].firstMatch }
     private func onHome(_ name: String) -> XCUIElement { home.buttons[name].firstMatch }

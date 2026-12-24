@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -51,27 +51,27 @@ jobs:
           DATA=$(xcrun simctl get_app_container $ID io.github.shakhzodmir.madina data)
           mkdir -p "$DATA/Documents" && cp $RUNNER_TEMP/media/* "$DATA/Documents/"
           xcrun simctl addmedia $ID $RUNNER_TEMP/media/c-video.mp4
-      - name: Проверка на симуляторе
-        timeout-minutes: 14
+      - name: "Проверка: плеер"
+        if: ${{ !cancelled() && env.ID }}
+        timeout-minutes: 12
         run: |
-          cd app/ios
-          set -o pipefail
-          xcodebuild -project Madina.xcodeproj -scheme Madina -destination id=$ID -derivedDataPath sim -resultBundlePath result.xcresult \
-            -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 test-without-building 2>&1 \
-            | tee test.log | grep --line-buffered -E "ПРОВЕРКА|error:|Test Case|Executed|Testing " | cut -c1-900
-      - name: Снимки
-        if: always()
-        timeout-minutes: 4
+          mkdir -p /tmp/madina-shots; cd app/ios; set -o pipefail
+          xcodebuild -project Madina.xcodeproj -scheme Madina -destination id=$ID -derivedDataPath sim -parallel-testing-enabled NO \
+            -only-testing:MadinaTests/PlayerTests/test1Player test-without-building 2>&1 | tee /tmp/madina-shots/test1Player.log | grep --line-buffered -E "ПРОВЕРКА|error:|Test Case" | cut -c1-900
+      - name: "Проверка: виджет"
+        if: ${{ !cancelled() && env.ID }}
+        timeout-minutes: 12
         run: |
-          cd app/ios
-          mkdir -p shots && xcrun simctl io $ID screenshot shots/last.png || true
-          xcrun xcresulttool export attachments --path result.xcresult --output-path shots >/dev/null || true
-          python3 -c "
-          import json,os,re
-          for t in json.load(open('shots/manifest.json')):
-            for a in t['attachments']: os.rename('shots/'+a['exportedFileName'],'shots/'+re.sub(r'[^\w-]+','-',a['suggestedHumanReadableName'].split('_')[0])+os.path.splitext(a['exportedFileName'])[1])" || true
-          cp test.log shots/ || true
-          cd shots; for f in *:*; do [ -e "$f" ] && rm "$f"; done; ls
+          mkdir -p /tmp/madina-shots; cd app/ios; set -o pipefail
+          xcodebuild -project Madina.xcodeproj -scheme Madina -destination id=$ID -derivedDataPath sim -parallel-testing-enabled NO \
+            -only-testing:MadinaTests/PlayerTests/test3Widget test-without-building 2>&1 | tee /tmp/madina-shots/test3Widget.log | grep --line-buffered -E "ПРОВЕРКА|error:|Test Case" | cut -c1-900
+      - name: "Проверка: файлы и галерея"
+        if: ${{ !cancelled() && env.ID }}
+        timeout-minutes: 12
+        run: |
+          mkdir -p /tmp/madina-shots; cd app/ios; set -o pipefail
+          xcodebuild -project Madina.xcodeproj -scheme Madina -destination id=$ID -derivedDataPath sim -parallel-testing-enabled NO \
+            -only-testing:MadinaTests/PlayerTests/test2Gallery test-without-building 2>&1 | tee /tmp/madina-shots/test2Gallery.log | grep --line-buffered -E "ПРОВЕРКА|error:|Test Case" | cut -c1-900
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: ios-shots, path: app/ios/shots }
+        with: { name: ios-shots, path: /tmp/madina-shots }
